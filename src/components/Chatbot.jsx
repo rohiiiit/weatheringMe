@@ -22,36 +22,7 @@ export default function Chatbot({ settings, weather }) {
     const messageListRef = useRef(null);
     const recognitionRef = useRef(null);
 
-    // Initialize Speech Recognition
-    useEffect(() => {
-        if ('webkitSpeechRecognition' in window || 'SpeechRecognition' in window) {
-            const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
-            const rec = new SpeechRecognition();
-            rec.continuous = false;
-            rec.interimResults = false;
-
-            rec.onstart = () => {
-                setIsListening(true);
-            };
-
-            rec.onresult = (event) => {
-                const text = event.results[0][0].transcript;
-                setInputVal(text);
-                handleSpeechSubmit(text);
-            };
-
-            rec.onerror = (event) => {
-                console.error("Speech recognition error", event.error);
-                setIsListening(false);
-            };
-
-            rec.onend = () => {
-                setIsListening(false);
-            };
-
-            recognitionRef.current = rec;
-        }
-    }, [settings.language]);
+    // Speech Recognition initialization handled dynamically on toggle
 
     // Scroll to bottom on message updates
     useEffect(() => {
@@ -61,25 +32,57 @@ export default function Chatbot({ settings, weather }) {
     }, [messages, typing]);
 
     const toggleVoice = () => {
-        const recognition = recognitionRef.current;
-        if (!recognition) {
-            alert("Speech recognition not supported in this browser. Try Google Chrome.");
+        if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
+            alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
             return;
         }
 
         if (isListening) {
-            recognition.stop();
-        } else {
-            const localeMap = {
-                en: 'en-US',
-                hi: 'hi-IN',
-                mr: 'mr-IN',
-                bn: 'bn-IN',
-                ta: 'ta-IN'
-            };
-            recognition.lang = localeMap[settings.language] || 'en-US';
-            recognition.start();
+            if (recognitionRef.current) {
+                recognitionRef.current.stop();
+            }
+            setIsListening(false);
+            return;
         }
+
+        const SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+        const rec = new SpeechRecognition();
+        rec.continuous = false;
+        rec.interimResults = false;
+
+        const localeMap = {
+            en: 'en-US',
+            hi: 'hi-IN',
+            mr: 'mr-IN',
+            bn: 'bn-IN',
+            ta: 'ta-IN'
+        };
+        rec.lang = localeMap[settings.language] || 'en-US';
+
+        rec.onstart = () => {
+            setIsListening(true);
+        };
+
+        rec.onresult = (event) => {
+            const text = event.results[0][0].transcript;
+            setInputVal(text);
+            handleSpeechSubmit(text);
+        };
+
+        rec.onerror = (event) => {
+            console.error("Speech recognition error", event.error);
+            setIsListening(false);
+            if (event.error === 'not-allowed') {
+                alert("Microphone permission denied. Please allow microphone access in your browser settings to speak to the assistant.");
+            }
+        };
+
+        rec.onend = () => {
+            setIsListening(false);
+        };
+
+        recognitionRef.current = rec;
+        rec.start();
     };
 
     const handleSpeechSubmit = (text) => {
@@ -183,7 +186,10 @@ Response language: Respond strictly in the language matched by key code '${setti
         if (!('speechSynthesis' in window)) return;
         window.speechSynthesis.cancel();
         
-        const utterance = new SpeechSynthesisUtterance(text);
+        // Strip markdown formatting symbols (*, #, _) from spoken response
+        const cleanText = text.replace(/[\*\#_]/g, '');
+        
+        const utterance = new SpeechSynthesisUtterance(cleanText);
         const localeMap = {
             en: 'en-US',
             hi: 'hi-IN',
