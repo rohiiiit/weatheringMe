@@ -1,20 +1,6 @@
 import React, { useState } from 'react';
 
-/**
- * Escapes characters to defend against cross-site scripting (XSS) attacks.
- */
-function escapeHTML(rawString) {
-    if (!rawString) return '';
-    return rawString
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#x27;')
-        .replace(/\//g, '&#x2F;');
-}
-
-export default function AidBoard({ city, aidPosts, setAidPosts, setIsPostOpen, showToast }) {
+export default function AidBoard({ city, aidPosts, setIsPostOpen, showToast }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [filter, setFilter] = useState('all');
 

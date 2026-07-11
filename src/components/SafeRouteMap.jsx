@@ -5,7 +5,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
     const [source, setSource] = useState('A');
     const [destination, setDestination] = useState('E');
     const [routePath, setRoutePath] = useState([]);
-    const [logHtml, setLogHtml] = useState('Select start and destination points to compute safe pathways.');
+    const [routeAdvisory, setRouteAdvisory] = useState({ type: 'initial', pathNames: [], containsWarning: false });
 
     // Recalculate routing paths whenever nodes, edges, selections, or weather status updates
     useEffect(() => {
@@ -23,7 +23,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
     const calculateRoute = () => {
         if (source === destination) {
             setRoutePath([]);
-            setLogHtml('<span style="color: var(--warning);">Source and destination nodes are identical. Select differing points.</span>');
+            setRouteAdvisory({ type: 'identical', pathNames: [], containsWarning: false });
             return;
         }
 
@@ -31,7 +31,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
 
         if (path.length === 0) {
             setRoutePath([]);
-            setLogHtml('<span style="color: var(--danger); font-weight: 700;"><i className="ri-alert-line"></i> NO SAFE ROUTE FOUND!</span><br>All topological paths to Shelter/Hospital are completely blocked by severe flooding. Seek immediate vertical high shelter and broadcast an SOS beacon.');
+            setRouteAdvisory({ type: 'blocked', pathNames: [], containsWarning: false });
             return;
         }
 
@@ -49,15 +49,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
         }
 
         const pathNames = path.map(n => mapNodes[n]?.name || mapNodes[n] || n);
-        let log = `<strong style="color: var(--success);"><i className="ri-checkbox-circle-line"></i> Path Safe & Active:</strong><br>`;
-        log += `<span style="font-size: 13px; font-weight: 700;">${pathNames.join(' ➔ ')}</span><br>`;
-        
-        if (containsWarning) {
-            log += `<br><span style="color: var(--warning);"><i className="ri-alert-fill"></i> Caution: Route contains mild waterlogged paths. Move with elevated vehicles.</span>`;
-        } else {
-            log += `<br><span style="color: var(--success);">This route is clear of active storm warnings or water hazards.</span>`;
-        }
-        setLogHtml(log);
+        setRouteAdvisory({ type: 'active', pathNames, containsWarning });
     };
 
     const isEdgeActive = (from, to) => {
@@ -98,7 +90,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
                     <h3>Route Query</h3>
                     
                     <div className="form-group">
-                        <label for="map-source">Starting Point</label>
+                        <label htmlFor="map-source">Starting Point</label>
                         <select 
                             id="map-source" 
                             className="form-control"
@@ -114,7 +106,7 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
                     </div>
                     
                     <div className="form-group">
-                        <label for="map-dest">Destination</label>
+                        <label htmlFor="map-dest">Destination</label>
                         <select 
                             id="map-dest" 
                             className="form-control"
@@ -135,8 +127,27 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
                     
                     <div className="margin-top-15" style={{ borderTop: '1px solid var(--border-glass)', paddingTop: '15px' }}>
                         <h4 className="log-title">ROUTE ADVISORY LOG:</h4>
-                        <p id="route-log" className="log-desc" aria-live="polite" dangerouslySetInnerHTML={{ __html: logHtml }}>
-                        </p>
+                        <div id="route-log" className="log-desc" aria-live="polite">
+                            {routeAdvisory.type === 'initial' && <span>Select start and destination points to compute safe pathways.</span>}
+                            {routeAdvisory.type === 'identical' && <span style={{ color: 'var(--warning)' }}>Source and destination nodes are identical. Select differing points.</span>}
+                            {routeAdvisory.type === 'blocked' && (
+                                <span>
+                                    <span style={{ color: 'var(--danger)', fontWeight: 700 }}><i className="ri-alert-line"></i> NO SAFE ROUTE FOUND!</span><br/>
+                                    All topological paths to Shelter/Hospital are completely blocked by severe flooding. Seek immediate vertical high shelter and broadcast an SOS beacon.
+                                </span>
+                            )}
+                            {routeAdvisory.type === 'active' && (
+                                <span>
+                                    <strong style={{ color: 'var(--success)' }}><i className="ri-checkbox-circle-line"></i> Path Safe & Active:</strong><br/>
+                                    <span style={{ fontSize: '13px', fontWeight: 700 }}>{routeAdvisory.pathNames.join(' ➔ ')}</span><br/><br/>
+                                    {routeAdvisory.containsWarning ? (
+                                        <span style={{ color: 'var(--warning)' }}><i className="ri-alert-fill"></i> Caution: Route contains mild waterlogged paths. Move with elevated vehicles.</span>
+                                    ) : (
+                                        <span style={{ color: 'var(--success)' }}>This route is clear of active storm warnings or water hazards.</span>
+                                    )}
+                                </span>
+                            )}
+                        </div>
                     </div>
                 </div>
                 
@@ -154,29 +165,29 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
                         <line id="edge-F-E" className={getEdgeClass({ from: 'F', to: 'E', status: mapEdges.find(e => (e.from==='F'&&e.to==='E')||(e.from==='E'&&e.to==='F'))?.status })} x1="350" y1="420" x2="500" y2="350" />
                         
                         {/* Nodes */}
-                        <g className={`map-node ${source === 'A' || destination === 'A' ? 'selected' : ''}`} id="node-A" onClick={() => selectNode('A')} tabindex="0" role="button" aria-label="Select Node A">
+                        <g className={`map-node ${source === 'A' || destination === 'A' ? 'selected' : ''}`} id="node-A" onClick={() => selectNode('A')} tabIndex="0" role="button" aria-label="Select Node A">
                             <circle cx="100" cy="150" r="16" />
-                            <text x="100" y="185" text-anchor="middle">{mapNodes.A?.name || mapNodes.A}</text>
+                            <text x="100" y="185" textAnchor="middle">{mapNodes.A?.name || mapNodes.A}</text>
                         </g>
-                        <g className={`map-node ${source === 'B' || destination === 'B' ? 'selected' : ''}`} id="node-B" onClick={() => selectNode('B')} tabindex="0" role="button" aria-label="Select Node B">
+                        <g className={`map-node ${source === 'B' || destination === 'B' ? 'selected' : ''}`} id="node-B" onClick={() => selectNode('B')} tabIndex="0" role="button" aria-label="Select Node B">
                             <circle cx="260" cy="100" r="16" />
-                            <text x="260" y="75" text-anchor="middle">{mapNodes.B?.name || mapNodes.B}</text>
+                            <text x="260" y="75" textAnchor="middle">{mapNodes.B?.name || mapNodes.B}</text>
                         </g>
-                        <g className={`map-node ${source === 'C' || destination === 'C' ? 'selected' : ''}`} id="node-C" onClick={() => selectNode('C')} tabindex="0" role="button" aria-label="Select Node C">
+                        <g className={`map-node ${source === 'C' || destination === 'C' ? 'selected' : ''}`} id="node-C" onClick={() => selectNode('C')} tabIndex="0" role="button" aria-label="Select Node C">
                             <circle cx="450" cy="140" r="16" />
-                            <text x="450" y="115" text-anchor="middle">{mapNodes.C?.name || mapNodes.C}</text>
+                            <text x="450" y="115" textAnchor="middle">{mapNodes.C?.name || mapNodes.C}</text>
                         </g>
-                        <g className={`map-node ${source === 'D' || destination === 'D' ? 'selected' : ''}`} id="node-D" onClick={() => selectNode('D')} tabindex="0" role="button" aria-label="Select Node D">
+                        <g className={`map-node ${source === 'D' || destination === 'D' ? 'selected' : ''}`} id="node-D" onClick={() => selectNode('D')} tabIndex="0" role="button" aria-label="Select Node D">
                             <circle cx="220" cy="280" r="16" />
-                            <text x="220" y="315" text-anchor="middle">{mapNodes.D?.name || mapNodes.D}</text>
+                            <text x="220" y="315" textAnchor="middle">{mapNodes.D?.name || mapNodes.D}</text>
                         </g>
-                        <g className={`map-node ${source === 'E' || destination === 'E' ? 'selected' : ''}`} id="node-E" onClick={() => selectNode('E')} tabindex="0" role="button" aria-label="Select Node E">
+                        <g className={`map-node ${source === 'E' || destination === 'E' ? 'selected' : ''}`} id="node-E" onClick={() => selectNode('E')} tabIndex="0" role="button" aria-label="Select Node E">
                             <circle cx="500" cy="350" r="16" />
-                            <text x="500" y="385" text-anchor="middle">{mapNodes.E?.name || mapNodes.E}</text>
+                            <text x="500" y="385" textAnchor="middle">{mapNodes.E?.name || mapNodes.E}</text>
                         </g>
-                        <g className={`map-node ${source === 'F' || destination === 'F' ? 'selected' : ''}`} id="node-F" onClick={() => selectNode('F')} tabindex="0" role="button" aria-label="Select Node F">
+                        <g className={`map-node ${source === 'F' || destination === 'F' ? 'selected' : ''}`} id="node-F" onClick={() => selectNode('F')} tabIndex="0" role="button" aria-label="Select Node F">
                             <circle cx="350" cy="420" r="16" />
-                            <text x="350" y="450" text-anchor="middle">{mapNodes.F?.name || mapNodes.F}</text>
+                            <text x="350" y="450" textAnchor="middle">{mapNodes.F?.name || mapNodes.F}</text>
                         </g>
                     </svg>
                     

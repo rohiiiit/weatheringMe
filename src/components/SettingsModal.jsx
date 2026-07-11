@@ -24,10 +24,10 @@ export default function SettingsModal({ settings, setSettings, onClose }) {
             <div className="modal-content glass-card">
                 <div className="modal-header">
                     <h3 id="settings-modal-title" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--primary)' }}><i className="ri-settings-4-line" aria-hidden="true"></i> AI Configuration</h3>
-                    <i className="ri-close-line modal-close" onClick={onClose} tabindex="0" role="button" aria-label="Close Settings Panel"></i>
+                    <i className="ri-close-line modal-close" onClick={onClose} tabIndex="0" role="button" aria-label="Close Settings Panel"></i>
                 </div>
                 <div className="form-group">
-                    <label for="gemini-api-key">Gemini Developer API Key</label>
+                    <label htmlFor="gemini-api-key">Gemini Developer API Key</label>
                     <input 
                         type="password" 
                         id="gemini-api-key" 
@@ -42,7 +42,7 @@ export default function SettingsModal({ settings, setSettings, onClose }) {
                 </div>
                 
                 <div className="form-group">
-                    <label for="gemini-lang">Preferred AI Language</label>
+                    <label htmlFor="gemini-lang">Preferred AI Language</label>
                     <select 
                         id="gemini-lang" 
                         className="form-control"
@@ -58,7 +58,7 @@ export default function SettingsModal({ settings, setSettings, onClose }) {
                 </div>
                 
                 <div className="form-group">
-                    <label for="gemini-tts">Voice Assistant Synthesis</label>
+                    <label htmlFor="gemini-tts">Voice Assistant Synthesis</label>
                     <select 
                         id="gemini-tts" 
                         className="form-control"

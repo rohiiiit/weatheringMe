@@ -187,7 +187,7 @@ Response language: Respond strictly in the language matched by key code '${setti
         window.speechSynthesis.cancel();
         
         // Strip markdown formatting symbols (*, #, _) from spoken response
-        const cleanText = text.replace(/[\*\#_]/g, '');
+        const cleanText = text.replace(/[*#_]/g, '');
         
         const utterance = new SpeechSynthesisUtterance(cleanText);
         const localeMap = {
@@ -212,7 +212,7 @@ Response language: Respond strictly in the language matched by key code '${setti
                 id="chatbot-trigger" 
                 className={isOpen ? 'active' : ''} 
                 onClick={() => setIsOpen(!isOpen)}
-                tabindex="0" 
+                tabIndex="0" 
                 role="button" 
                 aria-label="Toggle JalSathi emergency AI assistant chatbot drawer"
             >

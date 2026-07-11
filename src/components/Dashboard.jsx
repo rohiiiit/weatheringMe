@@ -194,21 +194,21 @@ export default function Dashboard({ apiWeatherData, setApiWeatherData, locationL
                     <h3>Disaster Quick Kit</h3>
                     <p className="weather-label">Instant resource kits for extreme events.</p>
                     <div className="tools-list">
-                        <div className="tool-item emergency" onClick={() => setIsSosOpen(true)} tabindex="0" role="button" aria-label="Trigger SOS Emergency Beacon">
+                        <div className="tool-item emergency" onClick={() => setIsSosOpen(true)} tabIndex="0" role="button" aria-label="Trigger SOS Emergency Beacon">
                             <div className="tool-icon"><i className="ri-alarm-warning-line" aria-hidden="true"></i></div>
                             <div className="tool-info">
                                 <h4>SOS Beacon</h4>
                                 <p>Broadcast alert & coordinates to community aid responders</p>
                             </div>
                         </div>
-                        <div className="tool-item" onClick={() => showToast("Helplines: NDRF (1078), Relief Control (+91 22 2262 0331)", "info")} tabindex="0" role="button" aria-label="View emergency helpline contacts">
+                        <div className="tool-item" onClick={() => showToast("Helplines: NDRF (1078), Relief Control (+91 22 2262 0331)", "info")} tabIndex="0" role="button" aria-label="View emergency helpline contacts">
                             <div className="tool-icon"><i className="ri-phone-line" aria-hidden="true"></i></div>
                             <div className="tool-info">
                                 <h4>Emergency Contacts</h4>
                                 <p>NDRF, local municipal corporations, & helpline numbers</p>
                             </div>
                         </div>
-                        <div className="tool-item" onClick={() => showToast("Guidelines: 1. Boil water. 2. Antiseptic leg wash after wading. 3. Watch for Leptospirosis/Dengue signals.", "info")} tabindex="0" role="button" aria-label="Read monsoon health guidelines">
+                        <div className="tool-item" onClick={() => showToast("Guidelines: 1. Boil water. 2. Antiseptic leg wash after wading. 3. Watch for Leptospirosis/Dengue signals.", "info")} tabIndex="0" role="button" aria-label="Read monsoon health guidelines">
                             <div className="tool-icon"><i className="ri-heart-pulse-line" aria-hidden="true"></i></div>
                             <div className="tool-info">
                                 <h4>Monsoon Health Guidelines</h4>

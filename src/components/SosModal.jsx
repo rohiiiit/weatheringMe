@@ -41,19 +41,19 @@ export default function SosModal({ locationLabel, onClose, aidPosts, setAidPosts
             <div className="modal-content glass-card" style={{ borderColor: 'var(--danger)' }}>
                 <div className="modal-header">
                     <h3 id="sos-modal-title" style={{ fontSize: '18px', fontWeight: 700, color: 'var(--danger)' }}><i className="ri-alarm-warning-line" aria-hidden="true"></i> Broadcast SOS Emergency Beacon</h3>
-                    <i className="ri-close-line modal-close" onClick={onClose} tabindex="0" role="button" aria-label="Close SOS Modal"></i>
+                    <i className="ri-close-line modal-close" onClick={onClose} tabIndex="0" role="button" aria-label="Close SOS Modal"></i>
                 </div>
                 <p className="modal-info">
                     Executing this action will simulate broadcasting your coordinates to local civil authorities, disaster relief control centers, and nearby citizen helpers.
                 </p>
                 
                 <div className="form-group">
-                    <label for="sos-gps-coord">GPS Coordinates (Mocked)</label>
-                    <input type="text" id="sos-gps-coord" className="form-control" value="19.0760° N, 72.8777° E (Mumbai Area)" readonly />
+                    <label htmlFor="sos-gps-coord">GPS Coordinates (Mocked)</label>
+                    <input type="text" id="sos-gps-coord" className="form-control" value="19.0760° N, 72.8777° E (Mumbai Area)" readOnly />
                 </div>
                 
                 <div className="form-group">
-                    <label for="sos-help-type">Nature of Emergency</label>
+                    <label htmlFor="sos-help-type">Nature of Emergency</label>
                     <select 
                         id="sos-help-type" 
                         className="form-control"
@@ -68,7 +68,7 @@ export default function SosModal({ locationLabel, onClose, aidPosts, setAidPosts
                 </div>
                 
                 <div className="form-group">
-                    <label for="sos-contact">Contact Phone Number</label>
+                    <label htmlFor="sos-contact">Contact Phone Number</label>
                     <input 
                         type="text" 
                         id="sos-contact" 

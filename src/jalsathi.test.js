@@ -34,6 +34,63 @@ describe('JalSathi AI - Weather Severity Rules Engine Tests', () => {
         expect(details.riskText).toBe('Critical Risk');
         expect(details.alertColor).toBe('var(--danger)');
     });
+
+    it('should return Clear Skies descriptor for WMO code 0', () => {
+        const telemetry = { precipitation: 0, windSpeed: 5, humidity: 40, temperature: 32, weatherCode: 0 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.desc).toBe('Clear Skies');
+        expect(details.severity).toBe('light');
+    });
+
+    it('should return Active Rainfall for WMO codes 61-79', () => {
+        const telemetry = { precipitation: 1.5, windSpeed: 8, humidity: 70, temperature: 27, weatherCode: 65 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.desc).toBe('Active Rainfall');
+    });
+
+    it('should clamp riskPercent to minimum 15 even with zero inputs', () => {
+        const telemetry = { precipitation: 0, windSpeed: 0, humidity: 0, temperature: 30, weatherCode: 0 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.riskPercent).toBe(15);
+    });
+
+    it('should cap riskPercent at 100 for extreme telemetry values', () => {
+        const telemetry = { precipitation: 50, windSpeed: 100, humidity: 100, temperature: 20, weatherCode: 99 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.riskPercent).toBe(100);
+    });
+
+    it('should format rain as mm/hr string and wind as km/h string', () => {
+        const telemetry = { precipitation: 3.2, windSpeed: 18.5, humidity: 80, temperature: 25, weatherCode: 80 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.rain).toBe('3.2 mm/hr');
+        expect(details.wind).toBe('18.5 km/h');
+        expect(details.humid).toBe('80%');
+    });
+
+    it('should trigger storm severity from high wind alone (>50 km/h) regardless of rain', () => {
+        const telemetry = { precipitation: 1.0, windSpeed: 55.0, humidity: 60, temperature: 28, weatherCode: 51 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.severity).toBe('storm');
+        expect(details.riskText).toBe('Critical Risk');
+    });
+
+    it('should trigger heavy severity from moderate wind alone (>25 km/h) regardless of rain', () => {
+        const telemetry = { precipitation: 0.5, windSpeed: 30.0, humidity: 60, temperature: 28, weatherCode: 51 };
+        const details = computeWeatherDetails(telemetry);
+        expect(details.severity).toBe('heavy');
+        expect(details.riskText).toBe('High Warning');
+    });
+
+    it('should return correct alertBg gradient values per severity', () => {
+        const light = computeWeatherDetails({ precipitation: 0.5, windSpeed: 5, humidity: 50, temperature: 30, weatherCode: 51 });
+        const heavy = computeWeatherDetails({ precipitation: 5.0, windSpeed: 20, humidity: 85, temperature: 26, weatherCode: 80 });
+        const storm = computeWeatherDetails({ precipitation: 15, windSpeed: 55, humidity: 95, temperature: 24, weatherCode: 95 });
+
+        expect(light.alertBg).toBe('var(--success-grad)');
+        expect(heavy.alertBg).toBe('var(--warning-grad)');
+        expect(storm.alertBg).toBe('var(--danger-grad)');
+    });
 });
 
 describe('JalSathi AI - Dijkstra SafeRoute Algorithm Tests', () => {
@@ -73,5 +130,40 @@ describe('JalSathi AI - Dijkstra SafeRoute Algorithm Tests', () => {
         ], 'storm');
         // In storm cloudburst, A-D and D-E both flood, route becomes blocked, returning []
         expect(path).toEqual([]);
+    });
+
+    it('should return empty array when source equals destination', () => {
+        const path = solveDijkstra('A', 'A', mockNodes, mockEdges, 'light');
+        expect(path).toEqual([]);
+    });
+
+    it('should return empty array for unreachable isolated nodes', () => {
+        const isolatedNodes = { A: { name: "A" }, B: { name: "B" }, Z: { name: "Z" } };
+        const sparseEdges = [{ from: 'A', to: 'B', weight: 1 }];
+        const path = solveDijkstra('A', 'Z', isolatedNodes, sparseEdges, 'light');
+        expect(path).toEqual([]);
+    });
+
+    it('should handle a multi-hop path through intermediate nodes', () => {
+        const extendedEdges = [
+            { from: 'A', to: 'B', weight: 1 },
+            { from: 'B', to: 'C', weight: 1 },
+            { from: 'C', to: 'E', weight: 1 },
+        ];
+        const path = solveDijkstra('A', 'E', mockNodes, extendedEdges, 'light');
+        expect(path).toEqual(['A', 'B', 'C', 'E']);
+        expect(path.length).toBe(4);
+    });
+
+    it('should prefer the direct lower-cost path over a longer multi-hop path', () => {
+        const mixedEdges = [
+            { from: 'A', to: 'E', weight: 3 },
+            { from: 'A', to: 'B', weight: 1 },
+            { from: 'B', to: 'C', weight: 1 },
+            { from: 'C', to: 'E', weight: 2 },
+        ];
+        const path = solveDijkstra('A', 'E', mockNodes, mixedEdges, 'light');
+        // Direct A->E costs 3; indirect A->B->C->E costs 4
+        expect(path).toEqual(['A', 'E']);
     });
 });

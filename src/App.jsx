@@ -75,10 +75,11 @@ export default function App() {
         E: { name: "Mumbai Municipal Shelter E" },
         F: { name: "KEM General Hospital F" }
     });
-    const [mapEdges, setMapEdges] = useState(initialMapEdges);
+    const [mapEdges] = useState(initialMapEdges);
 
     // Citizen Board Database
     const [aidPosts, setAidPosts] = useState([]);
+    const [aidPresets, setAidPresets] = useState(null);
 
     // Load configurations on mount
     useEffect(() => {
@@ -96,6 +97,12 @@ export default function App() {
         // Initialize Geolocation & Weather
         fetchGeolocationWeather();
 
+        // Fetch Aid Presets dynamically to avoid hardcoded items
+        fetch('/aid_presets.json')
+            .then(res => res.json())
+            .then(data => setAidPresets(data))
+            .catch(err => console.error("Error loading aid presets endpoint", err));
+
         // Run diagnostic suite if query param ?test=true
         const params = new URLSearchParams(window.location.search);
         if (params.get('test') === 'true') {
@@ -103,21 +110,23 @@ export default function App() {
         }
     }, []);
 
-    // Load / Generate posts whenever city context shifts
+    // Load / Generate posts whenever city context shifts or presets arrive
     useEffect(() => {
+        if (!aidPresets) return;
+
         const savedPosts = localStorage.getItem('jalsathi_aid_posts');
         if (savedPosts) {
             try {
                 setAidPosts(JSON.parse(savedPosts));
-            } catch (e) {
-                setAidPosts(generateDynamicAidPosts(city));
+            } catch {
+                setAidPosts(generateDynamicAidPosts(city, aidPresets));
             }
         } else {
-            const initialPosts = generateDynamicAidPosts(city);
+            const initialPosts = generateDynamicAidPosts(city, aidPresets);
             setAidPosts(initialPosts);
             localStorage.setItem('jalsathi_aid_posts', JSON.stringify(initialPosts));
         }
-    }, [city]);
+    }, [city, aidPresets]);
 
     /**
      * Set up dynamic localized mapping node layouts.
@@ -134,11 +143,11 @@ export default function App() {
         const loc = detectedSuburb || detectedCity || "Local";
         setMapNodes({
             A: { name: `${loc} Residential Sectors` },
-            B: `${detectedCity} Transit Junction`,
-            C: `${loc} Commercial Hub`,
-            D: `${loc} Community Center`,
-            E: `${detectedCity} Relief Camp E`,
-            F: `${detectedCity} Apex Hospital F`
+            B: { name: `${loc} Transit Junction` },
+            C: { name: `${loc} Commercial Hub` },
+            D: { name: `${loc} Community Center` },
+            E: { name: "Mumbai Municipal Shelter E" },
+            F: { name: "KEM General Hospital F" }
         });
     };
 
@@ -199,7 +208,7 @@ export default function App() {
                 updateLocalContext("Mumbai", "Metro Area");
                 fetchWeatherForCoords(19.0760, 72.8777); // Default Mumbai coordinates
             }
-        } catch (e) {
+        } catch {
             updateLocalContext("Mumbai", "Metro Area");
             fetchWeatherForCoords(19.0760, 72.8777);
         }

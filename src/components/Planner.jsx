@@ -1,18 +1,5 @@
 import React, { useState } from 'react';
 
-/**
- * Escapes characters to defend against cross-site scripting (XSS) attacks.
- */
-function escapeHTML(rawString) {
-    if (!rawString) return '';
-    return rawString
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#x27;')
-        .replace(/\//g, '&#x2F;');
-}
 
 export default function Planner({ settings, weather, setIsSettingsOpen }) {
     const [location, setLocation] = useState('high-ground');
@@ -25,7 +12,7 @@ export default function Planner({ settings, weather, setIsSettingsOpen }) {
     });
     const [supplies, setSupplies] = useState('');
     const [loading, setLoading] = useState(false);
-    const [planHtml, setPlanHtml] = useState(null);
+    const [planMarkdown, setPlanMarkdown] = useState(null);
 
     const toggleCondition = (key) => {
         setConditions(prev => ({ ...prev, [key]: !prev[key] }));
@@ -46,7 +33,7 @@ Create exactly three sections:
 2. TAILORED CHECKLIST - Things to buy, pack or secure (specifically addressing family needs like ${conditions.elders ? 'elders' : ''} ${conditions.infants ? 'infants' : ''}).
 3. EMERGENCY ACTIONS - Evacuation routing logic and dynamic safety guidelines before, during, and after severe weather.`;
 
-        let planMarkdown = '';
+        let planMD = '';
 
         if (settings.apiKey) {
             try {
@@ -59,21 +46,21 @@ Create exactly three sections:
                 });
                 const data = await res.json();
                 if (data.candidates && data.candidates[0] && data.candidates[0].content) {
-                    planMarkdown = data.candidates[0].content.parts[0].text;
+                    planMD = data.candidates[0].content.parts[0].text;
                 } else {
                     throw new Error("Invalid API response format");
                 }
             } catch (err) {
                 console.error("Gemini API error, running local fallback", err);
-                planMarkdown = getLocalFallbackPlan(location, familySize, conditions, suppliesArr);
+                planMD = getLocalFallbackPlan(location, familySize, conditions, suppliesArr);
             }
         } else {
             // Live computed Rules-Engine fallback (NOT static data)
             await new Promise(resolve => setTimeout(resolve, 1200));
-            planMarkdown = getLocalFallbackPlan(location, familySize, conditions, suppliesArr);
+            planMD = getLocalFallbackPlan(location, familySize, conditions, suppliesArr);
         }
 
-        setPlanHtml(formatMarkdown(planMarkdown));
+        setPlanMarkdown(planMD);
         setLoading(false);
     };
 
@@ -121,14 +108,76 @@ Create exactly three sections:
         return output;
     };
 
-    const formatMarkdown = (text) => {
-        const escaped = escapeHTML(text);
-        return escaped
-            .replace(/### (.*)/g, '</div><div className="plan-section"><h4>$1</h4><ul>')
-            .replace(/\n\n/g, '</ul>')
-            .replace(/\* (.*)/g, '<li>$1</li>')
-            .replace(/\[ \] (.*)/g, '<li><input type="checkbox" style="margin-right: 8px;">$1</li>')
-            .replace(/^<\/div>/, '') + '</div>';
+    const parseBoldText = (text) => {
+        const parts = text.split('**');
+        return parts.map((part, idx) => {
+            if (idx % 2 === 1) {
+                return <strong key={idx}>{part}</strong>;
+            }
+            return part;
+        });
+    };
+
+    const parseMarkdownToReact = (text) => {
+        if (!text) return [];
+        const lines = text.split('\n');
+        const nodes = [];
+        let listItems = [];
+
+        const flushList = () => {
+            if (listItems.length > 0) {
+                nodes.push(
+                    <ul key={`list-${nodes.length}`} style={{ paddingLeft: '15px', listStyleType: 'none', marginBottom: '15px' }}>
+                        {listItems}
+                    </ul>
+                );
+                listItems = [];
+            }
+        };
+
+        lines.forEach((line, idx) => {
+            const trimmed = line.trim();
+            if (!trimmed) return;
+
+            if (trimmed.startsWith('### ')) {
+                flushList();
+                const headingText = trimmed.replace('### ', '');
+                nodes.push(
+                    <h4 key={`h4-${idx}`} style={{ color: 'var(--primary)', marginTop: '20px', marginBottom: '10px', fontSize: '15px', fontWeight: '700', borderBottom: '1px solid var(--border-glass)', paddingBottom: '6px' }}>
+                        {headingText}
+                    </h4>
+                );
+            } else if (trimmed.startsWith('* [ ] ')) {
+                const itemText = trimmed.replace('* [ ] ', '');
+                const content = parseBoldText(itemText);
+                listItems.push(
+                    <li key={`li-${idx}`} style={{ display: 'flex', alignItems: 'center', marginBottom: '8px' }}>
+                        <input type="checkbox" style={{ marginRight: '8px', cursor: 'pointer' }} />
+                        <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>{content}</span>
+                    </li>
+                );
+            } else if (trimmed.startsWith('* ')) {
+                const itemText = trimmed.replace('* ', '');
+                const content = parseBoldText(itemText);
+                listItems.push(
+                    <li key={`li-${idx}`} style={{ display: 'flex', alignItems: 'start', marginBottom: '8px', gap: '6px' }}>
+                        <span style={{ color: 'var(--primary)' }}>•</span>
+                        <span style={{ fontSize: '13px', color: 'var(--text-main)' }}>{content}</span>
+                    </li>
+                );
+            } else {
+                flushList();
+                const content = parseBoldText(trimmed);
+                nodes.push(
+                    <p key={`p-${idx}`} style={{ fontSize: '13px', lineHeight: 1.5, marginBottom: '10px', color: 'var(--text-main)' }}>
+                        {content}
+                    </p>
+                );
+            }
+        });
+
+        flushList();
+        return nodes;
     };
 
     const printPlan = () => {
@@ -180,7 +229,7 @@ Create exactly three sections:
                 <div className="glass-card planner-form-card">
                     <form id="planner-form" onSubmit={handleFormSubmit}>
                         <div className="form-group">
-                            <label for="plan-location">Geographic Location / Building Type</label>
+                            <label htmlFor="plan-location">Geographic Location / Building Type</label>
                             <select 
                                 id="plan-location" 
                                 className="form-control" 
@@ -196,7 +245,7 @@ Create exactly three sections:
                         </div>
                         
                         <div className="form-group">
-                            <label for="plan-family">Household Size</label>
+                            <label htmlFor="plan-family">Household Size</label>
                             <input 
                                 type="number" 
                                 id="plan-family" 
@@ -248,7 +297,7 @@ Create exactly three sections:
                         </div>
                         
                         <div className="form-group">
-                            <label for="plan-supplies">Supplies Available (Separate by commas)</label>
+                            <label htmlFor="plan-supplies">Supplies Available (Separate by commas)</label>
                             <input 
                                 type="text" 
                                 id="plan-supplies" 
@@ -267,7 +316,7 @@ Create exactly three sections:
                 
                 {/* Result Display */}
                 <div className="glass-card planner-plan-card" aria-live="polite">
-                    {!planHtml && !loading && (
+                    {!planMarkdown && !loading && (
                         <div className="plan-placeholder" id="plan-placeholder">
                             <i className="ri-shake-hands-line" aria-hidden="true"></i>
                             <h4>Handbook Not Generated Yet</h4>
@@ -286,7 +335,7 @@ Create exactly three sections:
                         </div>
                     )}
                     
-                    {planHtml && !loading && (
+                    {planMarkdown && !loading && (
                         <div className="plan-output active" id="plan-output">
                             <div className="flex-between border-bottom-glass">
                                 <h3 id="plan-title-head">Custom Safety Plan</h3>
@@ -297,7 +346,8 @@ Create exactly three sections:
                                 </div>
                             </div>
                             
-                            <div className="plan-body" id="plan-body-content" dangerouslySetInnerHTML={{ __html: planHtml }}>
+                            <div className="plan-body" id="plan-body-content">
+                                {parseMarkdownToReact(planMarkdown)}
                             </div>
                         </div>
                     )}
