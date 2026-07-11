@@ -1,4 +1,5 @@
 import React, { useState, useEffect } from 'react';
+import { solveDijkstra } from '../utils/routing';
 
 export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
     const [source, setSource] = useState('A');
@@ -26,59 +27,9 @@ export default function SafeRouteMap({ weather, mapNodes, mapEdges }) {
             return;
         }
 
-        // 1. Build Adjacency Matrix
-        const adj = {};
-        Object.keys(mapNodes).forEach(node => { adj[node] = []; });
+        const path = solveDijkstra(source, destination, mapNodes, mapEdges, weather);
 
-        mapEdges.forEach(edge => {
-            let weight = edge.weight;
-            if (edge.status === 'waterlogged') {
-                weight += 8; // Heavy penalty
-            } else if (edge.status === 'flood') {
-                weight += 999; // Blocked
-            }
-            
-            adj[edge.from].push({ node: edge.to, cost: weight });
-            adj[edge.to].push({ node: edge.from, cost: weight });
-        });
-
-        // 2. Dijkstra Shortest Path calculations
-        const distances = {};
-        const previous = {};
-        const queue = [];
-
-        Object.keys(mapNodes).forEach(node => {
-            distances[node] = Infinity;
-            previous[node] = null;
-        });
-        distances[source] = 0;
-        queue.push({ node: source, dist: 0 });
-
-        while (queue.length > 0) {
-            queue.sort((a, b) => a.dist - b.dist);
-            const current = queue.shift().node;
-
-            if (current === destination) break;
-
-            adj[current].forEach(neighbor => {
-                const alt = distances[current] + neighbor.cost;
-                if (alt < distances[neighbor.node]) {
-                    distances[neighbor.node] = alt;
-                    previous[neighbor.node] = current;
-                    queue.push({ node: neighbor.node, dist: alt });
-                }
-            });
-        }
-
-        // 3. Reconstruct Path
-        const path = [];
-        let curr = destination;
-        while (curr) {
-            path.unshift(curr);
-            curr = previous[curr];
-        }
-
-        if (distances[destination] === Infinity || distances[destination] >= 900) {
+        if (path.length === 0) {
             setRoutePath([]);
             setLogHtml('<span style="color: var(--danger); font-weight: 700;"><i className="ri-alert-line"></i> NO SAFE ROUTE FOUND!</span><br>All topological paths to Shelter/Hospital are completely blocked by severe flooding. Seek immediate vertical high shelter and broadcast an SOS beacon.');
             return;
