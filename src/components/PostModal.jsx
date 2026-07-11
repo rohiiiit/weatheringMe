@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 
-export default function PostModal({ onClose, aidPosts, setAidPosts }) {
+export default function PostModal({ onClose, aidPosts, setAidPosts, showToast }) {
     const [type, setType] = useState('request');
     const [item, setItem] = useState('');
     const [desc, setDesc] = useState('');
@@ -25,7 +25,7 @@ export default function PostModal({ onClose, aidPosts, setAidPosts }) {
         localStorage.setItem('jalsathi_aid_posts', JSON.stringify(updated));
 
         onClose();
-        alert("Aid board registry post successfully published!");
+        showToast("Aid board registry post successfully published!", "success");
     };
 
     return (

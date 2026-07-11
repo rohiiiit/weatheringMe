@@ -1,12 +1,12 @@
 import React, { useState } from 'react';
 
-export default function SosModal({ locationLabel, onClose, aidPosts, setAidPosts, setView }) {
+export default function SosModal({ locationLabel, onClose, aidPosts, setAidPosts, setView, showToast }) {
     const [helpType, setHelpType] = useState('flooding');
     const [contact, setContact] = useState('');
 
     const handleBroadcast = () => {
         if (!contact.trim()) {
-            alert("Please enter a valid phone number.");
+            showToast("Please enter a valid phone number.", "warning");
             return;
         }
 
@@ -33,7 +33,7 @@ export default function SosModal({ locationLabel, onClose, aidPosts, setAidPosts
 
         onClose();
         setView('aid');
-        alert("🔴 SOS Emergency Beacon Broadcasted Successfully!");
+        showToast("SOS Emergency Beacon Broadcasted Successfully!", "success");
     };
 
     return (

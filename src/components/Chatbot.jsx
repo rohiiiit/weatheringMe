@@ -7,7 +7,7 @@ const weatherDescriptions = {
     storm: 'Flood Emergency - Cloudburst'
 };
 
-export default function Chatbot({ settings, weather }) {
+export default function Chatbot({ settings, weather, showToast }) {
     const [isOpen, setIsOpen] = useState(false);
     const [messages, setMessages] = useState([
         {
@@ -33,7 +33,7 @@ export default function Chatbot({ settings, weather }) {
 
     const toggleVoice = () => {
         if (!('webkitSpeechRecognition' in window || 'SpeechRecognition' in window)) {
-            alert("Speech recognition is not supported in this browser. Please use Google Chrome or Microsoft Edge.");
+            showToast("Speech recognition is not supported in this browser. Please use Chrome/Edge.", "warning");
             return;
         }
 
@@ -73,7 +73,7 @@ export default function Chatbot({ settings, weather }) {
             console.error("Speech recognition error", event.error);
             setIsListening(false);
             if (event.error === 'not-allowed') {
-                alert("Microphone permission denied. Please allow microphone access in your browser settings to speak to the assistant.");
+                showToast("Microphone permission denied. Allow microphone access in settings.", "danger");
             }
         };
 

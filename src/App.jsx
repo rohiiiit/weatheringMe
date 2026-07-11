@@ -46,6 +46,19 @@ export default function App() {
     const [isSosOpen, setIsSosOpen] = useState(false);
     const [isPostOpen, setIsPostOpen] = useState(false);
 
+    // Dynamic Toast Notification State
+    const [toast, setToast] = useState(null);
+
+    const showToast = useCallback((message, type = 'info') => {
+        setToast({ message, type });
+    }, []);
+
+    useEffect(() => {
+        if (!toast) return;
+        const timer = setTimeout(() => setToast(null), 4000);
+        return () => clearTimeout(timer);
+    }, [toast]);
+
     // AI Config Preferences
     const [settings, setSettings] = useState({
         apiKey: '',
@@ -239,13 +252,13 @@ export default function App() {
                 localStorage.setItem('jalsathi_custom_location', JSON.stringify(customLoc));
                 updateLocalContext(detectedCity, detectedSuburb);
                 fetchWeatherForCoords(customLoc.lat, customLoc.lon);
-                showNotification(`Location manual set: ${detectedCity}`);
+                showToast(`Location set to ${detectedCity}!`, "success");
             } else {
-                alert("Location not found. Please verify spelling.");
+                showToast("Location not found. Please verify spelling.", "warning");
             }
         } catch (err) {
             console.error("Manual search geocoding failed", err);
-            alert("Error connecting to geocoding services.");
+            showToast("Error connecting to geocoding services.", "danger");
         }
     };
 
@@ -405,6 +418,7 @@ export default function App() {
                         setView={setView}
                         setIsSosOpen={setIsSosOpen}
                         changeLocationManually={changeLocationManually}
+                        showToast={showToast}
                     />
                 )}
                 {view === 'planner' && (
@@ -427,12 +441,13 @@ export default function App() {
                         aidPosts={aidPosts} 
                         setAidPosts={setAidPosts} 
                         setIsPostOpen={setIsPostOpen}
+                        showToast={showToast}
                     />
                 )}
             </main>
 
             {/* FLOATING VOICE CHATBOT */}
-            <Chatbot settings={settings} weather={weather} />
+            <Chatbot settings={settings} weather={weather} showToast={showToast} />
 
             {/* MODALS CONTROLLERS */}
             {isSettingsOpen && (
@@ -449,6 +464,7 @@ export default function App() {
                     aidPosts={aidPosts}
                     setAidPosts={setAidPosts}
                     setView={setView}
+                    showToast={showToast}
                 />
             )}
             {isPostOpen && (
@@ -456,7 +472,24 @@ export default function App() {
                     onClose={() => setIsPostOpen(false)}
                     aidPosts={aidPosts}
                     setAidPosts={setAidPosts}
+                    showToast={showToast}
                 />
+            )}
+
+            {/* FLOATING TOAST NOTIFICATION CONTAINER */}
+            {toast && (
+                <div className={`toast-container active ${toast.type}`} role="alert" aria-live="assertive">
+                    <i className={`toast-icon ${
+                        toast.type === 'success' ? 'ri-checkbox-circle-fill' : 
+                        (toast.type === 'danger' ? 'ri-error-warning-fill' : 
+                        (toast.type === 'warning' ? 'ri-alert-fill' : 'ri-information-fill'))
+                    }`} style={{
+                        color: toast.type === 'success' ? 'var(--success)' : 
+                               (toast.type === 'danger' ? 'var(--danger)' : 
+                               (toast.type === 'warning' ? 'var(--warning)' : 'var(--primary)'))
+                    }}></i>
+                    <span className="toast-message">{toast.message}</span>
+                </div>
             )}
         </>
     );

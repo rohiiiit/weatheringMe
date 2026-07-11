@@ -61,7 +61,7 @@ const computeWeatherDetails = (data) => {
     };
 };
 
-export default function Dashboard({ apiWeatherData, setApiWeatherData, locationLabel, setView, setIsSosOpen, changeLocationManually }) {
+export default function Dashboard({ apiWeatherData, setApiWeatherData, locationLabel, setView, setIsSosOpen, changeLocationManually, showToast }) {
     const canvasRef = useRef(null);
     const config = computeWeatherDetails(apiWeatherData);
     const weather = config.severity;
@@ -261,14 +261,14 @@ export default function Dashboard({ apiWeatherData, setApiWeatherData, locationL
                                 <p>Broadcast alert & coordinates to community aid responders</p>
                             </div>
                         </div>
-                        <div className="tool-item" onClick={() => alert("helplines: NDRF (1078), Local Relief Control (+91 22 2262 0331)")} tabindex="0" role="button" aria-label="View emergency helpline contacts">
+                        <div className="tool-item" onClick={() => showToast("Helplines: NDRF (1078), Relief Control (+91 22 2262 0331)", "info")} tabindex="0" role="button" aria-label="View emergency helpline contacts">
                             <div className="tool-icon"><i className="ri-phone-line" aria-hidden="true"></i></div>
                             <div className="tool-info">
                                 <h4>Emergency Contacts</h4>
                                 <p>NDRF, local municipal corporations, & helpline numbers</p>
                             </div>
                         </div>
-                        <div className="tool-item" onClick={() => alert("Guidelines: 1. Keep drinking water boiled. 2. Wash legs with antiseptic soap after wading in puddles. 3. Watch out for Leptospirosis/Dengue signals.")} tabindex="0" role="button" aria-label="Read monsoon health guidelines">
+                        <div className="tool-item" onClick={() => showToast("Guidelines: 1. Boil water. 2. Antiseptic leg wash after wading. 3. Watch for Leptospirosis/Dengue signals.", "info")} tabindex="0" role="button" aria-label="Read monsoon health guidelines">
                             <div className="tool-icon"><i className="ri-heart-pulse-line" aria-hidden="true"></i></div>
                             <div className="tool-info">
                                 <h4>Monsoon Health Guidelines</h4>

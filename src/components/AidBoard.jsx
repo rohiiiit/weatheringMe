@@ -14,12 +14,12 @@ function escapeHTML(rawString) {
         .replace(/\//g, '&#x2F;');
 }
 
-export default function AidBoard({ city, aidPosts, setAidPosts, setIsPostOpen }) {
+export default function AidBoard({ city, aidPosts, setAidPosts, setIsPostOpen, showToast }) {
     const [searchQuery, setSearchQuery] = useState('');
     const [filter, setFilter] = useState('all');
 
     const handleConnectClick = (contactDetails) => {
-        alert(`Emergency Contact Protocol:\n\nReach out directly via: ${contactDetails}`);
+        showToast(`Reach out directly via: ${contactDetails}`, "info");
     };
 
     const filteredPosts = aidPosts.filter(post => {
